@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HEVC Compressor & Analyzer</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>HEVC Compression <span class="gradient-text">Analyzer</span></h1>
+            <p>Upload a video to analyze its properties, compress it using HEVC (H.265), and evaluate the quality using PSNR and SSIM metrics.</p>
+        </header>
+
+        <main>
+            <!-- Step 1: Upload -->
+            <div class="panel" id="uploadPanel">
+                <div class="step-badge">1</div>
+                <h2>Upload Video</h2>
+                <div id="uploadForm">
+                    <div class="form-group">
+                        <label for="videoFile">Choose a video file to analyze:</label>
+                        <input type="file" id="videoFile" name="videoFile" accept="video/*" required>
+                    </div>
+                    <button type="button" id="uploadBtn">Analyze Video</button>
+                </div>
+            </div>
+
+            <!-- Loading overlay -->
+            <div id="loadingOverlay" class="loading-overlay" style="display: none;">
+                <div class="spinner"></div>
+                <h3 id="loadingText">Processing...</h3>
+            </div>
+
+            <!-- Step 2: Details & Compression Settings -->
+            <div class="panel" id="detailsPanel" style="display: none;">
+                <div class="step-badge">2</div>
+                <h2>Original Video Details</h2>
+                
+                <div class="info-grid" id="originalInfoGrid">
+                    <!-- Populated by JS -->
+                </div>
+
+                <div class="compression-settings">
+                    <h3>Advanced x265 Settings</h3>
+                    
+                    <div class="settings-grid">
+                        <div class="form-group">
+                            <label for="presetValue">1. Preset</label>
+                            <select id="presetValue" class="styled-select">
+                                <option value="ultrafast">Ultrafast</option>
+                                <option value="superfast">Superfast</option>
+                                <option value="veryfast">Veryfast</option>
+                                <option value="faster">Faster</option>
+                                <option value="fast">Fast</option>
+                                <option value="medium" selected>Medium (Default)</option>
+                                <option value="slow">Slow</option>
+                                <option value="slower">Slower</option>
+                                <option value="veryslow">Veryslow</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="bitrateMode">2. Bitrate Mode</label>
+                            <select id="bitrateMode" class="styled-select">
+                                <option value="crf" selected>Constant Rate Factor (CRF)</option>
+                                <option value="abr">Average Bitrate (ABR)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div id="crfGroup" class="form-group parameter-group">
+                        <label for="crfValue">CRF Value: <span id="crfDisplay" class="highlight-val">28</span></label>
+                        <input type="range" id="crfValue" min="0" max="51" value="28" class="slider">
+                        <p class="help-text">Lower = better quality. Higher = smaller size.</p>
+                    </div>
+
+                    <div id="abrGroup" class="form-group parameter-group" style="display: none;">
+                        <label for="abrValue">Target Bitrate (kbps):</label>
+                        <input type="number" id="abrValue" value="2000" min="100" class="styled-input">
+                        <p class="help-text">Forces output to average this bitrate target.</p>
+                    </div>
+
+                    <div class="settings-grid">
+                        <div class="form-group">
+                            <label for="bFramesValue">3. B-Frames (0-16)</label>
+                            <input type="number" id="bFramesValue" min="0" max="16" value="4" class="styled-input">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="keyintValue">4. Key Frame Interval (GOP)</label>
+                            <input type="number" id="keyintValue" min="1" value="250" class="styled-input">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="aqModeValue">5. Adaptive Quantization Mode</label>
+                            <select id="aqModeValue" class="styled-select">
+                                <option value="0">0 - Disabled</option>
+                                <option value="1">1 - AQ Enabled</option>
+                                <option value="2" selected>2 - Auto-variance (Default)</option>
+                                <option value="3">3 - Dark Bias</option>
+                                <option value="4">4 - Edge Aware</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <button id="compressBtn" class="primary-btn">Start Custom HEVC Compression</button>
+                </div>
+            </div>
+
+            <!-- Step 3: Results -->
+            <div class="panel" id="resultsPanel" style="display: none;">
+                <div class="step-badge">3</div>
+                <h2>Compression Results</h2>
+                
+
+                <div class="results-layout">
+                    <div class="result-section">
+                        <h3>Compressed Video Details</h3>
+                        <div class="info-grid" id="compressedInfoGrid">
+                            <!-- Populated by JS -->
+                        </div>
+                        <a id="downloadBtn" href="#" class="btn download-btn" download>Download Compressed Video</a>
+                    </div>
+                    
+                    <div class="result-section metrics-section">
+                        <h3>Objective Quality Metrics</h3>
+                        <div class="metric-card">
+                            <div class="metric-header">
+                                <h4>PSNR</h4>
+                                <span class="metric-abbr">Peak Signal-to-Noise Ratio</span>
+                            </div>
+                            <div class="metric-value" id="psnrValue">--</div>
+                            <p class="help-text">Measures distortion. Values above 40dB usually indicate excellent quality. Higher is better.</p>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-header">
+                                <h4>SSIM</h4>
+                                <span class="metric-abbr">Structural Similarity Index</span>
+                            </div>
+                            <div class="metric-value" id="ssimValue">--</div>
+                            <p class="help-text">Measures perceived similarity to the original. Ranges from 0 to 1 (perfect match).</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+    <script src="script.js"></script>
+</body>
+</html>
